@@ -178,18 +178,3 @@ export function steelLegGeometry(height: number) {
   geometry.translate(0, -height / 2, 0);
   return geometry;
 }
-
-export function vaseGeometry() {
-  const profile = [
-    [0, 0],
-    [0.05, 0],
-    [0.075, 0.05],
-    [0.085, 0.13],
-    [0.06, 0.22],
-    [0.032, 0.27],
-    [0.04, 0.3],
-    [0.034, 0.3],
-    [0.026, 0.27],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  return new THREE.LatheGeometry(profile, 40);
-}

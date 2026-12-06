@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Clone, useGLTF } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { vaseGeometry } from "./geometry";
 import { getKit } from "./kit";
 
 export type Mood = "room" | "studio" | "evening";
@@ -79,10 +79,31 @@ export function Lights({ mood, still, lampAt }: { mood: Mood; still: boolean; la
   );
 }
 
+/** The canvas draws only when asked. This asks once, when something that was still loading has arrived. */
+export function Redraw() {
+  const invalidate = useThree((three) => three.invalidate);
+  useEffect(() => invalidate(), [invalidate]);
+  return null;
+}
+
+/** A side table, a vase and a plant: modelled and scanned assets from Poly Haven (CC0). */
+function SideTable({ at }: { at: [number, number, number] }) {
+  const table = useGLTF("/assets/props/side_table_01/side_table_01.gltf");
+  const vase = useGLTF("/assets/props/ceramic_vase_01/ceramic_vase_01.gltf");
+  const plant = useGLTF("/assets/props/potted_plant_04/potted_plant_04.gltf");
+  return (
+    <group position={at}>
+      <Redraw />
+      <Clone object={table.scene} castShadow receiveShadow />
+      <Clone object={vase.scene} position={[-0.11, 0.548, -0.04]} scale={0.72} castShadow />
+      <Clone object={plant.scene} position={[0.13, 0.548, 0.06]} scale={0.95} castShadow />
+    </group>
+  );
+}
+
 /** The setting: an oak floor, two walls, a rug, a lamp, a side table and a picture. The studio keeps only a floor that catches shadow. */
 export function Room({ mood, width, deep }: { mood: Mood; width: number; deep: number }) {
   const kit = getKit();
-  const vase = useMemo(() => vaseGeometry(), []);
   const half = width / 2;
   const glow = LIGHT[mood].glow;
 
@@ -130,7 +151,7 @@ export function Room({ mood, width, deep }: { mood: Mood; width: number; deep: n
         </mesh>
       </group>
 
-      <group position={[-half - 0.62, 0, -0.38]}>
+      <group position={[-half - 0.5, 0, -0.4]}>
         <mesh position={[0, 0.012, 0]} castShadow>
           <cylinderGeometry args={[0.15, 0.16, 0.024, 40]} />
           <meshStandardMaterial color="#232527" metalness={0.7} roughness={0.4} />
@@ -145,23 +166,9 @@ export function Room({ mood, width, deep }: { mood: Mood; width: number; deep: n
         </mesh>
       </group>
 
-      <group position={[half + 0.56, 0, -0.3]}>
-        <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.24, 0.24, 0.028, 48]} />
-          <meshStandardMaterial color="#5a3a27" roughness={0.5} />
-        </mesh>
-        <mesh position={[0, 0.25, 0]} castShadow>
-          <cylinderGeometry args={[0.018, 0.018, 0.5, 12]} />
-          <meshStandardMaterial color="#232527" metalness={0.7} roughness={0.4} />
-        </mesh>
-        <mesh position={[0, 0.01, 0]} castShadow>
-          <cylinderGeometry args={[0.15, 0.16, 0.02, 40]} />
-          <meshStandardMaterial color="#232527" metalness={0.7} roughness={0.4} />
-        </mesh>
-        <mesh geometry={vase} position={[0.03, 0.514, 0.02]} castShadow>
-          <meshStandardMaterial color="#d7d2c6" roughness={0.35} side={THREE.DoubleSide} />
-        </mesh>
-      </group>
+      <Suspense fallback={null}>
+        <SideTable at={[half + 0.5, 0, -0.34]} />
+      </Suspense>
     </group>
   );
 }

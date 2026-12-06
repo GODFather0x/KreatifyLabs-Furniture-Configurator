@@ -23,7 +23,7 @@ export const SCATTER_PRICE = 9000;
 export const CLOTH_KINDS: Record<ClothKind, { name: string; perSeat: number; weeks: number; note: string }> = {
   linen: { name: "Washed linen", perSeat: 0, weeks: 4, note: "Cool and matte. Covers unzip for cleaning." },
   boucle: { name: "Bouclé", perSeat: 6500, weeks: 5, note: "Looped wool blend with a deep, soft surface." },
-  wool: { name: "Wool felt", perSeat: 9500, weeks: 6, note: "Dense and smooth. Resists pilling." },
+  wool: { name: "Wool herringbone", perSeat: 9500, weeks: 6, note: "A dense herringbone weave. Hard-wearing." },
   leather: { name: "Aniline leather", perSeat: 22000, weeks: 8, note: "Full grain. Marks and softens with use." },
 };
 

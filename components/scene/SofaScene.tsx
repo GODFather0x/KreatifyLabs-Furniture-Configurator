@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Html, Lightformer, Line, OrbitControls } from "@react-three/drei";
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { ARM_OPTIONS, CLOTH_KINDS, LEG_OPTIONS, SEAT_WIDTH, accentFor, findCloth, quote, type Config } from "@/lib/catalog";
 import { cushionGeometry, pillowGeometry, pipingGeometry, steelLegGeometry, woodLegGeometry } from "./geometry";
-import { dressCloth, getKit } from "./kit";
-import { Lights, Room, type Mood } from "./Room";
+import { dressCloth, getKit, loadScan, surfaceCloth } from "./kit";
+import { Lights, Redraw, Room, type Mood } from "./Room";
 
 export type View = "angle" | "front" | "side" | "detail";
 export type { Mood };
@@ -67,6 +67,11 @@ function useCloth(config: Config, width: number, still: boolean) {
   useEffect(() => {
     const edge = dressCloth(cloth.kind, cloth.hex, { contrast: accent.contrast, calm: accent.calm }, -width / 2 - 0.4);
     const tween = gsap.to(edge, { value: width / 2 + 0.4, duration: still ? 0 : 0.95, ease: "power2.inOut", onUpdate: invalidate });
+    const refresh = () => {
+      surfaceCloth(cloth.kind);
+      invalidate();
+    };
+    for (const kind of [cloth.kind, "linen", "wool"] as const) loadScan(kind, refresh);
     invalidate();
     return () => {
       tween.kill();
@@ -255,7 +260,7 @@ function Rig({ config, view, still, roomy, wide: airy }: { config: Config; view:
     const wide = size.width / 100;
     const deep = size.depth / 100;
     const margin = airy && aspect > 1 ? 1.5 : 0.7;
-    const base = view === "side" ? deep + margin : view === "front" ? wide + margin : wide * 0.92 + deep * 0.5 + margin;
+    const base = view === "side" ? deep + margin : view === "front" ? wide + margin * 1.4 : wide * 0.92 + deep * 0.5 + margin * 1.2;
     const span = base + (roomy ? 0.9 : 0);
     const goal =
       view === "detail"
@@ -301,7 +306,7 @@ export default function SofaScene({ config, view, mood, showSizes, still, onRead
 
   return (
     <Canvas
-      shadows={{ type: THREE.PCFSoftShadowMap }}
+      shadows
       frameloop="demand"
       dpr={[1, 2]}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
@@ -310,13 +315,20 @@ export default function SofaScene({ config, view, mood, showSizes, still, onRead
       role="img"
       aria-label={`The Sill sofa with ${config.seats} seats in ${kind}. Drag to turn it.`}
     >
-      <Lights mood={mood} still={calm} lampAt={[-half - 0.62, 1.5, -0.38]} />
-      <Environment resolution={128} environmentIntensity={mood === "evening" ? 0.1 : mood === "studio" ? 0.5 : 0.42}>
-        <Lightformer form="rect" intensity={3.2} color="#fff6ea" position={[-5, 3, 2]} rotation={[0, Math.PI / 2, 0]} scale={[7, 5, 1]} />
-        <Lightformer form="rect" intensity={1.4} position={[0, 5.5, 1]} rotation={[-Math.PI / 2, 0, 0]} scale={[10, 8, 1]} />
-        <Lightformer form="rect" intensity={0.5} color="#dfe8ff" position={[5, 2, 3]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 4, 1]} />
-        <Lightformer form="rect" intensity={0.35} color="#c9a57c" position={[0, -3, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[12, 12, 1]} />
-      </Environment>
+      <Lights mood={mood} still={calm} lampAt={[-half - 0.5, 1.5, -0.4]} />
+      <Suspense
+        fallback={
+          <Environment resolution={128} environmentIntensity={mood === "evening" ? 0.1 : mood === "studio" ? 0.5 : 0.42}>
+            <Lightformer form="rect" intensity={3.2} color="#fff6ea" position={[-5, 3, 2]} rotation={[0, Math.PI / 2, 0]} scale={[7, 5, 1]} />
+            <Lightformer form="rect" intensity={1.4} position={[0, 5.5, 1]} rotation={[-Math.PI / 2, 0, 0]} scale={[10, 8, 1]} />
+            <Lightformer form="rect" intensity={0.5} color="#dfe8ff" position={[5, 2, 3]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 4, 1]} />
+            <Lightformer form="rect" intensity={0.35} color="#c9a57c" position={[0, -3, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[12, 12, 1]} />
+          </Environment>
+        }
+      >
+        <Environment files="/assets/hdri/studio_small_09_1k.hdr" environmentRotation={[0, 0.6, 0]} environmentIntensity={mood === "evening" ? 0.08 : mood === "studio" ? 0.5 : 0.4} />
+        <Redraw />
+      </Suspense>
       <Room mood={mood} width={size.width / 100} deep={size.depth / 100} />
       <Sofa config={config} still={calm} />
       {showSizes && <Sizes config={config} />}

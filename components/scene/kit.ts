@@ -18,6 +18,37 @@ export interface Kit {
   blob: THREE.CanvasTexture;
 }
 
+/** Scanned cloth from Poly Haven (CC0). Sizes are the real size of one tile in metres, from the asset data. */
+const SCAN: Record<ClothKind, { file: string; size: [number, number]; depth: number }> = {
+  linen: { file: "rough_linen", size: [0.271, 0.271], depth: 1 },
+  boucle: { file: "wool_boucle", size: [0.315, 0.39], depth: 1.15 },
+  wool: { file: "poly_wool_herringbone", size: [0.27, 0.276], depth: 1 },
+  leather: { file: "leather_white", size: [0.3, 0.3], depth: 0.9 },
+};
+
+const scans: Partial<Record<ClothKind, { normal: THREE.Texture; arm: THREE.Texture }>> = {};
+const asked = new Set<ClothKind>();
+
+/** Loads the scanned normal and occlusion-roughness maps for one cloth the first time it is chosen. The generated maps show until they arrive. */
+export function loadScan(kind: ClothKind, done: () => void) {
+  if (scans[kind] || asked.has(kind)) return;
+  asked.add(kind);
+  const loader = new THREE.TextureLoader();
+  const open = (map: string) =>
+    loader.loadAsync(`/assets/cloth/${SCAN[kind].file}_${map}_1k.jpg`).then((texture) => {
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(1 / SCAN[kind].size[0], 1 / SCAN[kind].size[1]);
+      texture.anisotropy = 8;
+      return texture;
+    });
+  Promise.all([open("nor_gl"), open("arm")])
+    .then(([normal, arm]) => {
+      scans[kind] = { normal, arm };
+      done();
+    })
+    .catch(() => asked.delete(kind));
+}
+
 let kit: Kit | null = null;
 
 function canvasOf(width: number, height: number) {
@@ -47,25 +78,34 @@ function floorTexture() {
   const next = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const rows = 8;
   const plank = 1024 / rows;
+  const board = (x: number, y: number, length: number) => {
+    const tone = 0.9 + next() * 0.2;
+    ctx.fillStyle = `rgb(${172 * tone},${148 * tone},${120 * tone})`;
+    ctx.fillRect(x, y, length, plank);
+    for (let grain = 0; grain < 26; grain += 1) {
+      const line = y + next() * plank;
+      ctx.strokeStyle = `rgba(${96 + next() * 40},${66 + next() * 30},${36 + next() * 20},${0.05 + next() * 0.1})`;
+      ctx.lineWidth = 0.6 + next() * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x, line);
+      ctx.bezierCurveTo(x + length * 0.3, line + (next() - 0.5) * 7, x + length * 0.7, line + (next() - 0.5) * 7, x + length, line + (next() - 0.5) * 4);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(56,36,20,0.55)";
+    ctx.fillRect(x + length - 1.5, y, 1.5, plank);
+  };
   for (let row = 0; row < rows; row += 1) {
+    // Boards in a row add up to exactly one tile and each is drawn twice, a tile apart, so the floor repeats with no join.
     let x = -next() * 500;
-    while (x < 1024) {
-      const length = 380 + next() * 420;
-      const tone = 0.9 + next() * 0.2;
-      ctx.fillStyle = `rgb(${172 * tone},${148 * tone},${120 * tone})`;
-      ctx.fillRect(x, row * plank, length, plank);
-      for (let grain = 0; grain < 26; grain += 1) {
-        const y = row * plank + next() * plank;
-        ctx.strokeStyle = `rgba(${96 + next() * 40},${66 + next() * 30},${36 + next() * 20},${0.05 + next() * 0.1})`;
-        ctx.lineWidth = 0.6 + next() * 1.4;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.bezierCurveTo(x + length * 0.3, y + (next() - 0.5) * 7, x + length * 0.7, y + (next() - 0.5) * 7, x + length, y + (next() - 0.5) * 4);
-        ctx.stroke();
-      }
-      ctx.fillStyle = "rgba(56,36,20,0.55)";
-      ctx.fillRect(x + length - 1.5, row * plank, 1.5, plank);
+    let left = 1024;
+    while (left > 0) {
+      const length = left > 800 ? 380 + next() * 420 : left;
+      const mark = seed;
+      board(x, row * plank, length);
+      seed = mark;
+      board(x + 1024, row * plank, length);
       x += length;
+      left -= length;
     }
     ctx.fillStyle = "rgba(56,36,20,0.6)";
     ctx.fillRect(0, row * plank, 1024, 1.5);
@@ -150,13 +190,17 @@ export function getKit(): Kit {
   return kit;
 }
 
-/** Sets the surface of the three cloth materials for a build and starts the colour sweep from the old cloth to the new one. */
-export function dressCloth(kind: ClothKind, hex: string, accent: { contrast: string; calm: string }, startEdge: number) {
-  const { normals, cloth, contrast, calm, wipe } = getKit();
+/** Gives the three cloth materials the surface of a cloth type: scanned maps when they have loaded, generated ones until then. */
+export function surfaceCloth(kind: ClothKind) {
+  const { normals, cloth, contrast, calm } = getKit();
   const apply = (material: THREE.MeshPhysicalMaterial, as: ClothKind) => {
     const look = CLOTH_SURFACE[as];
-    material.normalMap = normals[as];
-    material.roughness = look.roughness;
+    const scan = scans[as];
+    material.normalMap = scan ? scan.normal : normals[as];
+    material.normalScale.setScalar(scan ? SCAN[as].depth : 1);
+    material.aoMap = scan ? scan.arm : null;
+    material.roughnessMap = scan ? scan.arm : null;
+    material.roughness = scan ? 1 : look.roughness;
     material.sheen = look.sheen;
     material.sheenRoughness = look.sheenRoughness;
     material.clearcoat = look.clearcoat;
@@ -166,6 +210,12 @@ export function dressCloth(kind: ClothKind, hex: string, accent: { contrast: str
   apply(cloth, kind);
   apply(contrast, kind === "leather" ? "wool" : kind);
   apply(calm, "linen");
+}
+
+/** Dresses the sofa in a cloth and starts the colour sweep from the old cloth to the new one. */
+export function dressCloth(kind: ClothKind, hex: string, accent: { contrast: string; calm: string }, startEdge: number) {
+  const { cloth, contrast, calm, wipe } = getKit();
+  surfaceCloth(kind);
   cloth.sheenColor.set(hex).lerp(new THREE.Color("#ffffff"), 0.55);
   contrast.color.set(accent.contrast);
   calm.color.set(accent.calm);
