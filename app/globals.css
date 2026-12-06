@@ -123,8 +123,8 @@ dd {
   position: sticky;
   top: 0;
   z-index: 10;
-  height: 42svh;
-  min-height: 260px;
+  height: 46svh;
+  min-height: 280px;
   background: radial-gradient(120% 90% at 50% 38%, var(--stage-a), var(--stage-b));
   overflow: hidden;
 }
@@ -156,9 +156,16 @@ dd {
 .stage-tools {
   position: absolute;
   left: 12px;
+  right: 12px;
   bottom: 12px;
   display: flex;
   gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.stage-tools > * {
+  flex: none;
 }
 
 .segmented,
@@ -198,6 +205,53 @@ dd {
 .tool[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
+}
+
+.tag {
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #15191a;
+  color: #eef0ee;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.handle-stack {
+  display: grid;
+  gap: 8px;
+}
+
+.handle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 1.375rem;
+  line-height: 1;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
+  transition: background-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.handle:hover {
+  background: var(--panel);
+}
+
+.handle:active {
+  transform: scale(0.94);
+}
+
+/* On phones the same choices sit in the panel under the stage, so the model stays clear. */
+@media (max-width: 639px) {
+  .handle {
+    display: none;
+  }
 }
 
 .stage-hint {
@@ -319,9 +373,13 @@ dd {
 }
 
 .chip-face {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.5), transparent 40%),
+    radial-gradient(circle at 72% 80%, rgb(0 0 0 / 0.34), transparent 62%),
+    var(--cloth);
   box-shadow: inset 0 0 0 1px var(--ring);
   transition: transform 160ms var(--ease-out);
 }
@@ -615,7 +673,21 @@ tbody th {
     left: 0;
     right: var(--panel-width);
     z-index: 30;
-    padding: 20px 28px 0 40px;
+    padding: 16px 24px 0;
+    pointer-events: none;
+  }
+
+  .site-header > * {
+    pointer-events: auto;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--line);
+  }
+
+  .site-header > a {
+    padding: 8px 18px;
   }
 
   .build {

@@ -8,14 +8,17 @@ export const SEATS = [2, 3, 4] as const;
 export const CHAISES = ["none", "left", "right"] as const;
 export const ARMS = ["slim", "wide"] as const;
 export const LEGS = ["oak", "walnut", "steel"] as const;
+export const SCATTERS = ["none", "pair"] as const;
 
 export type Seats = (typeof SEATS)[number];
 export type Chaise = (typeof CHAISES)[number];
 export type Arms = (typeof ARMS)[number];
 export type Legs = (typeof LEGS)[number];
+export type Scatter = (typeof SCATTERS)[number];
 
 export const BASE_PRICE: Record<Seats, number> = { 2: 148000, 3: 189000, 4: 234000 };
 export const CHAISE_PRICE = 42000;
+export const SCATTER_PRICE = 9000;
 
 export const CLOTH_KINDS: Record<ClothKind, { name: string; perSeat: number; weeks: number; note: string }> = {
   linen: { name: "Washed linen", perSeat: 0, weeks: 4, note: "Cool and matte. Covers unzip for cleaning." },
@@ -64,11 +67,19 @@ export const configSchema = z.object({
   cloth: z.enum(CLOTH_IDS),
   legs: z.enum(LEGS),
   arms: z.enum(ARMS),
+  scatter: z.enum(SCATTERS),
 });
 
 export type Config = z.infer<typeof configSchema>;
 
-export const DEFAULT_CONFIG: Config = { seats: 3, chaise: "none", cloth: "boucle-oat", legs: "oak", arms: "slim" };
+export const DEFAULT_CONFIG: Config = { seats: 3, chaise: "none", cloth: "boucle-oat", legs: "oak", arms: "slim", scatter: "pair" };
+
+/** The colour of the contrast scatter cushion that goes with each cloth. */
+export function accentFor(id: ClothId) {
+  const cloth = findCloth(id);
+  const pick = (first: ClothId, second: ClothId) => findCloth(id === first ? second : first).hex;
+  return { contrast: pick(cloth.hex < "#8" ? "boucle-oat" : "boucle-ember", "linen-fjord"), calm: pick("linen-chalk", "wool-slate") };
+}
 
 export function findCloth(id: ClothId) {
   return CLOTHS.find((cloth) => cloth.id === id) ?? CLOTHS[0];
@@ -96,6 +107,7 @@ export function quote(config: Config): Quote {
     { label: "Cloth", detail: `${kind.name}, ${cloth.name}`, amount: kind.perSeat * config.seats },
     { label: "Legs", detail: legs.name, amount: legs.price },
     { label: "Arms", detail: arms.name, amount: arms.price },
+    { label: "Scatter cushions", detail: config.scatter === "pair" ? "Pair" : "None", amount: config.scatter === "pair" ? SCATTER_PRICE : 0 },
   ];
 
   return {

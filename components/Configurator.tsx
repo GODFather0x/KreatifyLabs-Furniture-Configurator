@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   ARMS,
   ARM_OPTIONS,
@@ -11,6 +11,8 @@ import {
   LEGS,
   LEG_OPTIONS,
   BASE_PRICE,
+  SCATTERS,
+  SCATTER_PRICE,
   SEATS,
   findCloth,
   formatExtra,
@@ -69,7 +71,7 @@ export default function Configurator() {
 
   return (
     <section id="build" className="build" aria-label="Build your Sill sofa">
-      <Stage config={config} />
+      <Stage config={config} onChange={update} />
 
       <div className="panel">
         <div className="panel-body">
@@ -111,7 +113,7 @@ export default function Configurator() {
                   {CLOTHS.filter((item) => item.kind === id).map((item) => (
                     <label key={item.id} className="chip" title={item.name}>
                       <input type="radio" name="cloth" className="sr-only" checked={config.cloth === item.id} onChange={() => update({ cloth: item.id })} />
-                      <span className="chip-face" style={{ background: item.hex }} />
+                      <span className="chip-face" style={{ "--cloth": item.hex } as CSSProperties} />
                       <span className="sr-only">
                         {CLOTH_KINDS[id].name}, {item.name}
                       </span>
@@ -136,6 +138,15 @@ export default function Configurator() {
             <div className="options cols-2">
               {ARMS.map((arms) => (
                 <Option key={arms} group="arms" value={arms} current={config.arms} onPick={set("arms")} title={ARM_OPTIONS[arms].name} detail={`${ARM_OPTIONS[arms].width} cm, ${formatExtra(ARM_OPTIONS[arms].price).toLowerCase()}`} />
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="group">
+            <legend>Scatter cushions</legend>
+            <div className="options cols-2">
+              {SCATTERS.map((scatter) => (
+                <Option key={scatter} group="scatter" value={scatter} current={config.scatter} onPick={set("scatter")} title={scatter === "pair" ? "A pair" : "None"} detail={scatter === "pair" ? `Contrast cloth, ${formatExtra(SCATTER_PRICE).toLowerCase()}` : "Included"} />
               ))}
             </div>
           </fieldset>

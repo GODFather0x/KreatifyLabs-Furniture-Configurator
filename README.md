@@ -16,10 +16,12 @@ The one interaction that sells it: tap a cloth or a size and the real piece chan
 
 ## Features
 
-- 3D sofa built from the catalogue: 2, 3 or 4 seats, a chaise on either side, slim or wide arms, three leg finishes. New seats settle into place and the rest of the sofa moves to make room.
-- Ten cloth colours across linen, bouclé, wool felt and leather. Each cloth type has its own surface pattern, painted in code and used both on the 3D model and on the close-up swatches.
+- 3D sofa built from the catalogue: 2, 3 or 4 seats, a chaise on either side, slim or wide arms, three leg finishes, optional scatter cushions. Cushions are sculpted in code: crowned tops, soft corners, piping round each seat, turned legs. New seats settle into place and the rest of the sofa moves to make room.
+- Ten cloth colours across linen, bouclé, wool felt and leather. Each cloth type has its own generated normal map at real thread scale, with sheen for cloth and a light clearcoat for leather. A change of cloth sweeps across the sofa from one end to the other.
+- Three settings: a daylight room (oak floor, rug, lamp, side table, picture), a plain studio, and an evening lit by the lamp. Soft shadows and image-based light in all three.
+- Controls on the model itself: add or remove a seat at the end of the sofa, add a chaise at either front corner.
 - Live price with a line for every choice, plus lead time and overall size. The total counts to its new value.
-- Camera views (angle, front, side), drag to turn, and a Sizes switch that draws the width and depth on the floor in centimetres.
+- Camera views (angle, front, side and a close-up of the cloth), an opening camera move, damped drag to turn, and a Sizes switch that draws the width and depth on the floor in centimetres.
 - Every build is a link: `/?seats=4&chaise=left&cloth=leather-tan&legs=walnut&arms=wide`. A bad value in a link falls back to the default for that field only.
 - Order request validated in the browser and again on the server. `POST /api/quotes` works the price out from the build and never reads a total sent by the browser.
 - A scale drawing of the build is what the server sends. It follows the options from the first paint, stays when WebGL is missing or data saver is on, and is all a visitor without JavaScript needs to read the page.
@@ -63,8 +65,11 @@ No environment variables are needed.
 | `components/Configurator.tsx` | Option groups, facts and the price bar |
 | `components/Stage.tsx` | Chooses between the drawing and the 3D scene, holds the view buttons |
 | `components/Poster.tsx` | Front elevation of the build in SVG |
-| `components/scene/SofaScene.tsx` | The WebGL scene: sofa parts, cloth material, measurements, camera |
-| `components/scene/cloth.ts` | Cloth surface patterns painted to a canvas |
+| `components/scene/SofaScene.tsx` | The WebGL scene: sofa parts, on-model controls, measurements, camera |
+| `components/scene/geometry.ts` | Sculpted cushion, scatter cushion, piping and leg geometry |
+| `components/scene/cloth.ts` | Cloth height fields and the normal map pass |
+| `components/scene/kit.ts` | Shared textures and materials, and the cloth colour sweep |
+| `components/scene/Room.tsx` | The three settings and their light |
 | `components/OrderDialog.tsx` | Order request form |
 | `components/ClothList.tsx` | Close-up cloth swatches that apply a colour to the sofa |
 | `components/Price.tsx` | The counting total |
@@ -73,12 +78,12 @@ No environment variables are needed.
 
 Checked on 6 December 2026 with Playwright in headless Chromium at 390 px and 1440 px: the full flow (change size, chaise, cloth, legs and arms, confirm the total and the link, change size by keyboard, switch view, show sizes, fail validation, submit, receive a reference with the server's total, apply a cloth from the swatch list, open a link with bad values) passes with no console errors. No horizontal scroll at 360, 375, 768, 1024, 1280 or 1920 px. The heading, the drawing and all section text are present with JavaScript off.
 
-Lighthouse 13.7 lab runs against the local production build (headless Chromium, software rendering): performance 90 on mobile and 100 on desktop, with accessibility, best practices and SEO at 100 on both. Mobile first and largest paint 0.8 s, blocking time 450 ms. Those runs measure the page before the 3D scene starts, because the scene loads on the first pointer move, touch, key press or scroll and Lighthouse does none of those. With the scene set to start on its own during the run, the same lab scored 70 on mobile and 75 on desktop, with nearly all of the added time spent compiling shaders in software. Not tested: Safari, Firefox, real phones, and frame rate on a real GPU.
+Lighthouse 13.7 lab runs against the local production build (headless Chromium, software rendering, three runs): performance 74 to 77 on mobile and 96 to 98 on desktop, with accessibility, best practices and SEO at 100 on both. Mobile first and largest paint 0.8 s, blocking time 1.1 to 1.5 s under 4x CPU throttle. Those runs measure the page before the 3D scene starts, because the scene loads on the first pointer move, touch, key press or scroll and Lighthouse does none of those. Not tested: Safari, Firefox, real phones, and frame rate on a real GPU. The scene now uses a 2048 px shadow map and physical cloth materials, so it needs checking on a mid-range phone before any production use.
 
 ## Assets and licences
 
-- The sofa: built in code from rounded boxes and cylinders in `components/scene/SofaScene.tsx`. No downloaded models.
-- Cloth surfaces and the floor shadow: painted to canvas in code. No downloaded textures or photographs.
+- The sofa and the room: built in code in `components/scene`. No downloaded models.
+- Cloth normal maps, the oak floor, the rug, the picture and the floor shadow: painted to canvas in code. No downloaded textures, photographs or environment maps.
 - Drawing and icon: SVG written in this repository.
 - Fonts: Instrument Serif and Instrument Sans, both under the SIL Open Font License 1.1, self-hosted through the `@fontsource` packages.
 - `components/SplitText.tsx`: adapted from React Bits (reactbits.dev), MIT with the Commons Clause. One change from upstream is noted at the top of the file.

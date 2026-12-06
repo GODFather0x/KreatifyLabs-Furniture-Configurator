@@ -4,7 +4,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { DEFAULT_CONFIG, configSchema, type Config } from "./catalog";
 
 const EVENT = "sill:config";
-const KEYS = ["seats", "chaise", "cloth", "legs", "arms"] as const;
+const KEYS = ["seats", "chaise", "cloth", "legs", "arms", "scatter"] as const;
 
 function subscribe(onChange: () => void) {
   window.addEventListener("popstate", onChange);
